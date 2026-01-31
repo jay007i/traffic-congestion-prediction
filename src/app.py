@@ -1,0 +1,45 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS 
+import joblib
+import pandas as pd
+
+app = Flask(__name__)
+CORS(app)
+
+model = joblib.load(r"C:\Users\ADMIN\OneDrive\Desktop\TRAFFIC PROJECT ML\model\traffic_model.pkl")
+
+x_columns = pd.read_csv(r"C:\Users\ADMIN\OneDrive\Desktop\TRAFFIC PROJECT ML\Data\processed\X_features.csv").columns.tolist()
+
+
+@app.route("/predict",methods=["post"])
+def predict():
+    data = request.json
+
+    input_data = {
+        "temp": data["temp"],
+        "rain_1h": data["rain_1h"],
+        "snow_1h": data["snow_1h"],
+        "clouds_all": data["clouds_all"],
+        "hour": data["hour"],
+        "day_of_week": data["day_of_week"],
+        "is_weekend": data["is_weekend"]
+    }
+
+    for col in x_columns:
+        if col.startswith('weather_main_'):
+            input_data[col] = 1 if col == f"weather_main_{data['weather_main']}" else 0
+
+    input_df = pd.DataFrame([input_data])
+    input_df = input_df.reindex(columns=x_columns,fill_value=0)
+
+    prediction = model.predict(input_df)[0]
+
+
+    return jsonify({
+        "congestion_level": prediction
+    })         
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0",port=7860)
+
+    
