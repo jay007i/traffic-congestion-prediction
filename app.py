@@ -20,6 +20,10 @@ x_columns = pd.read_csv("data/processed/X_features.csv").columns.tolist()
 def home():
     return "Traffic Congestion Prediction API is running"
 
+@app.route("/", methods=["GET"])
+def root():
+    return "Traffic Congestion Prediction API is LIVE"
+
 @app.route("/predict",methods=["post"])
 def predict():
     data = request.json
@@ -55,6 +59,7 @@ if __name__ == "__main__":
 
 
     
+
 
 
 
