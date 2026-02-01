@@ -6,9 +6,9 @@ import pandas as pd
 app = Flask(__name__)
 CORS(app)
 
-model = joblib.load(r"model\traffic_model.pkl")
+model = joblib.load("model/traffic_model.pkl")
 
-x_columns = pd.read_csv(r"Data\processed\X_features.csv").columns.tolist()
+x_columns = pd.read_csv("Data/processed/X_features.csv").columns.tolist()
 
 
 @app.route("/predict",methods=["post"])
@@ -46,3 +46,4 @@ if __name__ == "__main__":
 
 
     
+
