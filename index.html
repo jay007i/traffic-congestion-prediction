@@ -1,0 +1,1121 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrafficAI - Intelligent Congestion Prediction</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --darker: #0f172a;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --gray-light: #e2e8f0;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            min-height: 100vh;
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            padding: 1rem 2rem;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: white;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 400;
+        }
+
+        .header-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            color: white;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            padding: 8rem 2rem 3rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%236366f1' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+            line-height: 1.2;
+        }
+
+        .hero h1 .gradient-text {
+            background: linear-gradient(135deg, var(--primary-light), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--gray);
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--gray-light);
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.25rem;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .card-subtitle {
+            font-size: 0.75rem;
+            color: var(--gray);
+        }
+
+        /* Search */
+        .search-container {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            border: 2px solid var(--gray-light);
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+            font-size: 1.25rem;
+        }
+
+        .search-btn {
+            width: 100%;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--gray-light);
+            border-radius: 10px;
+            font-size: 0.9375rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Result Card */
+        .result-card {
+            display: none;
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .result-card.show {
+            display: block;
+        }
+
+        .result-level {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 1rem 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .result-level.low {
+            color: var(--success);
+        }
+
+        .result-level.medium {
+            color: var(--warning);
+        }
+
+        .result-level.high {
+            color: var(--danger);
+        }
+
+        .result-description {
+            color: var(--gray);
+            font-size: 0.9375rem;
+        }
+
+        .result-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            font-size: 2.5rem;
+        }
+
+        .result-icon.low {
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .result-icon.medium {
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .result-icon.high {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* Map Container */
+        .map-container {
+            background: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-xl);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .map-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--gray-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .map-header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .map-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .city-badge {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 0.375rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .map-legend {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            font-size: 0.8125rem;
+            color: var(--gray);
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.low { background: var(--success); }
+        .legend-dot.medium { background: var(--warning); }
+        .legend-dot.high { background: var(--danger); }
+
+        #map {
+            width: 100%;
+            height: 500px;
+            z-index: 1;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+            display: none;
+            align-items: flex-start;
+            gap: 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        .alert.show {
+            display: flex;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .alert-icon {
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            background: var(--light);
+            border-top: 1px solid var(--gray-light);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--gray);
+            margin-top: 0.25rem;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray);
+            font-size: 0.875rem;
+        }
+
+        .footer a {
+            color: var(--primary-light);
+            text-decoration: none;
+        }
+
+        /* Info Tooltip */
+        .info-tip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            background: var(--gray-light);
+            border-radius: 50%;
+            font-size: 0.625rem;
+            color: var(--gray);
+            margin-left: 0.25rem;
+            cursor: help;
+        }
+
+        /* Current Location Button */
+        .location-btn {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .location-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .main-container {
+                padding: 1rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .map-header {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+
+            .stats-bar {
+                grid-template-columns: 1fr;
+            }
+
+            #map {
+                height: 350px;
+            }
+        }
+
+        /* Custom Leaflet Styles */
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .leaflet-popup-content {
+            margin: 1rem;
+        }
+
+        .popup-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--dark);
+            margin-bottom: 0.25rem;
+        }
+
+        .popup-subtitle {
+            font-size: 0.875rem;
+            color: var(--gray);
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <a href="#" class="logo">
+                <div class="logo-icon">🚦</div>
+                <div class="logo-text">Traffic<span>AI</span></div>
+            </a>
+            <div class="header-badge">
+                <div class="pulse-dot"></div>
+                ML-Powered Predictions
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">
+                ⚡ Real-time Analysis
+            </div>
+            <h1>Smart Traffic <span class="gradient-text">Congestion Prediction</span></h1>
+            <p>Leverage advanced machine learning to predict traffic congestion levels for any city worldwide. Make smarter travel decisions.</p>
+        </div>
+    </section>
+
+    <main class="main-container">
+        <aside class="sidebar">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📍</div>
+                    <div>
+                        <div class="card-title">City Search</div>
+                        <div class="card-subtitle">Search any city worldwide</div>
+                    </div>
+                </div>
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="citySearch" class="search-input" placeholder="Enter city name...">
+                </div>
+                <button id="searchBtn" class="search-btn">
+                    <span>Find City</span>
+                </button>
+                <div id="searchAlert" class="alert alert-error">
+                    <span class="alert-icon">⚠️</span>
+                    <span id="searchAlertText">City not found. Please try another search.</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🤖</div>
+                    <div>
+                        <div class="card-title">Prediction Parameters</div>
+                        <div class="card-subtitle">Configure weather conditions</div>
+                    </div>
+                </div>
+                <form id="predictionForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Temperature (°C)</label>
+                            <input type="number" id="temp" class="form-input" value="20" step="0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Rain (mm/h)</label>
+                            <input type="number" id="rain" class="form-input" value="0" step="0.1" min="0" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Clouds (%)</label>
+                            <input type="number" id="clouds" class="form-input" value="50" min="0" max="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Hour (0-23)</label>
+                            <input type="number" id="hour" class="form-input" value="12" min="0" max="23" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Weather Condition</label>
+                        <select id="weather" class="form-select" required>
+                            <option value="Clear">☀️ Clear</option>
+                            <option value="Clouds" selected>☁️ Clouds</option>
+                            <option value="Rain">🌧️ Rain</option>
+                            <option value="Drizzle">🌦️ Drizzle</option>
+                            <option value="Thunderstorm">⛈️ Thunderstorm</option>
+                            <option value="Snow">❄️ Snow</option>
+                            <option value="Mist">🌫️ Mist</option>
+                            <option value="Fog">🌁 Fog</option>
+                            <option value="Haze">😶‍🌫️ Haze</option>
+                        </select>
+                    </div>
+                    <button type="submit" id="predictBtn" class="predict-btn">
+                        <span id="predictBtnText">🔮 Predict Congestion</span>
+                    </button>
+                </form>
+                <div id="predictionAlert" class="alert alert-error">
+                    <span class="alert-icon">⚠️</span>
+                    <span id="predictionAlertText">Prediction failed. Please try again.</span>
+                </div>
+            </div>
+
+            <div id="resultCard" class="card result-card">
+                <div class="card-header" style="border: none; margin-bottom: 0; padding-bottom: 0;">
+                    <div class="card-icon" style="background: linear-gradient(135deg, #10b981, #059669);">📊</div>
+                    <div>
+                        <div class="card-title">Prediction Result</div>
+                        <div class="card-subtitle">AI-powered analysis</div>
+                    </div>
+                </div>
+                <div id="resultIcon" class="result-icon low">🟢</div>
+                <div id="resultLevel" class="result-level low">Low</div>
+                <p id="resultDescription" class="result-description">Traffic flow is smooth. Good time to travel!</p>
+            </div>
+        </aside>
+
+        <section class="map-container">
+            <div class="map-header">
+                <div class="map-header-left">
+                    <div class="map-title">🗺️ Interactive Map</div>
+                    <div id="cityBadge" class="city-badge">Select a city</div>
+                </div>
+                <div class="map-legend">
+                    <div class="legend-item">
+                        <div class="legend-dot low"></div>
+                        <span>Low</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot medium"></div>
+                        <span>Medium</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-dot high"></div>
+                        <span>High</span>
+                    </div>
+                </div>
+            </div>
+            <div id="map"></div>
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div id="statLat" class="stat-value">—</div>
+                    <div class="stat-label">Latitude</div>
+                </div>
+                <div class="stat-item">
+                    <div id="statLon" class="stat-value">—</div>
+                    <div class="stat-label">Longitude</div>
+                </div>
+                <div class="stat-item">
+                    <div id="statTime" class="stat-value">—</div>
+                    <div class="stat-label">Last Update</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Built with ❤️ using Machine Learning | <a href="#">TrafficAI</a> © 2024</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // API Configuration
+            const API_BASE_URL = 'https://traffic-congestion-prediction-2.onrender.com';
+            
+            // State
+            let map = null;
+            let marker = null;
+            let congestionZone = null;
+            let currentCity = null;
+            let currentCoords = { lat: 40.7128, lon: -74.0060 }; // Default: New York
+
+            // DOM Elements
+            const citySearchInput = document.getElementById('citySearch');
+            const searchBtn = document.getElementById('searchBtn');
+            const searchAlert = document.getElementById('searchAlert');
+            const searchAlertText = document.getElementById('searchAlertText');
+            const predictionForm = document.getElementById('predictionForm');
+            const predictBtn = document.getElementById('predictBtn');
+            const predictBtnText = document.getElementById('predictBtnText');
+            const predictionAlert = document.getElementById('predictionAlert');
+            const predictionAlertText = document.getElementById('predictionAlertText');
+            const resultCard = document.getElementById('resultCard');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultLevel = document.getElementById('resultLevel');
+            const resultDescription = document.getElementById('resultDescription');
+            const cityBadge = document.getElementById('cityBadge');
+            const statLat = document.getElementById('statLat');
+            const statLon = document.getElementById('statLon');
+            const statTime = document.getElementById('statTime');
+
+            // Initialize Map
+            function initMap() {
+                map = L.map('map').setView([currentCoords.lat, currentCoords.lon], 11);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 18
+                }).addTo(map);
+
+                // Add initial marker
+                marker = L.marker([currentCoords.lat, currentCoords.lon]).addTo(map);
+                marker.bindPopup('<div class="popup-title">New York City</div><div class="popup-subtitle">Default location</div>').openPopup();
+
+                // Add initial congestion zone
+                congestionZone = L.circle([currentCoords.lat, currentCoords.lon], {
+                    color: '#10b981',
+                    fillColor: '#10b981',
+                    fillOpacity: 0.2,
+                    radius: 5000,
+                    weight: 2
+                }).addTo(map);
+
+                updateStats(currentCoords.lat, currentCoords.lon);
+                cityBadge.textContent = 'New York City';
+            }
+
+            // Search City
+            async function searchCity(cityName) {
+                if (!cityName.trim()) {
+                    showAlert(searchAlert, searchAlertText, 'Please enter a city name.');
+                    return;
+                }
+
+                setButtonLoading(searchBtn, true, 'Searching...');
+                hideAlert(searchAlert);
+
+                try {
+                    const response = await fetch(
+                        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(cityName)}&limit=1`,
+                        {
+                            headers: {
+                                'Accept': 'application/json',
+                                'User-Agent': 'TrafficAI-App'
+                            }
+                        }
+                    );
+
+                    const data = await response.json();
+
+                    if (data && data.length > 0) {
+                        const result = data[0];
+                        const lat = parseFloat(result.lat);
+                        const lon = parseFloat(result.lon);
+                        const displayName = result.display_name.split(',')[0];
+
+                        currentCoords = { lat, lon };
+                        currentCity = displayName;
+
+                        // Update map
+                        map.setView([lat, lon], 12);
+
+                        // Update marker
+                        if (marker) {
+                            marker.setLatLng([lat, lon]);
+                            marker.setPopupContent(`<div class="popup-title">${displayName}</div><div class="popup-subtitle">Click "Predict Congestion" to analyze</div>`);
+                            marker.openPopup();
+                        }
+
+                        // Update congestion zone position
+                        if (congestionZone) {
+                            congestionZone.setLatLng([lat, lon]);
+                        }
+
+                        // Update UI
+                        cityBadge.textContent = displayName;
+                        updateStats(lat, lon);
+
+                    } else {
+                        showAlert(searchAlert, searchAlertText, 'City not found. Please try another search.');
+                    }
+                } catch (error) {
+                    console.error('Search error:', error);
+                    showAlert(searchAlert, searchAlertText, 'Search failed. Please check your connection and try again.');
+                } finally {
+                    setButtonLoading(searchBtn, false, 'Find City');
+                }
+            }
+
+            // Predict Congestion
+            async function predictCongestion(formData) {
+                setButtonLoading(predictBtn, true, 'Analyzing...');
+                hideAlert(predictionAlert);
+                resultCard.classList.remove('show');
+
+                const hour = parseInt(formData.hour);
+                const date = new Date();
+                const dayOfWeek = date.getDay();
+                const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6) ? 1 : 0;
+
+                const requestBody = {
+                    temp: parseFloat(formData.temp),
+                    rain_1h: parseFloat(formData.rain),
+                    snow_1h: 0,
+                    clouds_all: parseInt(formData.clouds),
+                    hour: hour,
+                    day_of_week: dayOfWeek,
+                    is_weekend: isWeekend,
+                    weather_main: formData.weather
+                };
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/predict`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(requestBody)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const level = result.congestion_level;
+
+                    // Update result card
+                    updateResultCard(level);
+
+                    // Update map visualization
+                    updateCongestionZone(level);
+
+                    // Show result card
+                    resultCard.classList.add('show');
+
+                    // Update stats time
+                    statTime.textContent = new Date().toLocaleTimeString();
+
+                } catch (error) {
+                    console.error('Prediction error:', error);
+                    showAlert(predictionAlert, predictionAlertText, 'Prediction failed. The API server might be starting up. Please try again in a moment.');
+                } finally {
+                    setButtonLoading(predictBtn, false, '🔮 Predict Congestion');
+                }
+            }
+
+            // Update Result Card
+            function updateResultCard(level) {
+                const levelLower = level.toLowerCase();
+                
+                resultIcon.className = `result-icon ${levelLower}`;
+                resultLevel.className = `result-level ${levelLower}`;
+                resultLevel.textContent = level;
+
+                const icons = {
+                    low: '🟢',
+                    medium: '🟡',
+                    high: '🔴'
+                };
+
+                const descriptions = {
+                    low: 'Traffic flow is smooth. Good time to travel!',
+                    medium: 'Moderate traffic expected. Plan extra time.',
+                    high: 'Heavy congestion predicted. Consider alternatives.'
+                };
+
+                resultIcon.textContent = icons[levelLower] || '🟢';
+                resultDescription.textContent = descriptions[levelLower] || descriptions.low;
+            }
+
+            // Update Congestion Zone
+            function updateCongestionZone(level) {
+                const colors = {
+                    low: '#10b981',
+                    medium: '#f59e0b',
+                    high: '#ef4444'
+                };
+
+                const levelLower = level.toLowerCase();
+                const color = colors[levelLower] || colors.low;
+
+                if (congestionZone) {
+                    congestionZone.setStyle({
+                        color: color,
+                        fillColor: color,
+                        fillOpacity: 0.25
+                    });
+                }
+            }
+
+            // Update Stats
+            function updateStats(lat, lon) {
+                statLat.textContent = lat.toFixed(4);
+                statLon.textContent = lon.toFixed(4);
+                statTime.textContent = new Date().toLocaleTimeString();
+            }
+
+            // Helper Functions
+            function setButtonLoading(button, isLoading, text) {
+                if (isLoading) {
+                    button.disabled = true;
+                    if (button === predictBtn) {
+                        predictBtnText.innerHTML = `<span class="spinner"></span> ${text}`;
+                    } else {
+                        button.innerHTML = `<span class="spinner"></span> ${text}`;
+                    }
+                } else {
+                    button.disabled = false;
+                    if (button === predictBtn) {
+                        predictBtnText.textContent = text;
+                    } else {
+                        button.innerHTML = `<span>${text}</span>`;
+                    }
+                }
+            }
+
+            function showAlert(alertEl, textEl, message) {
+                textEl.textContent = message;
+                alertEl.classList.add('show');
+            }
+
+            function hideAlert(alertEl) {
+                alertEl.classList.remove('show');
+            }
+
+            // Event Listeners
+            searchBtn.addEventListener('click', function() {
+                searchCity(citySearchInput.value);
+            });
+
+            citySearchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    searchCity(citySearchInput.value);
+                }
+            });
+
+            predictionForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formData = {
+                    temp: document.getElementById('temp').value,
+                    rain: document.getElementById('rain').value,
+                    clouds: document.getElementById('clouds').value,
+                    hour: document.getElementById('hour').value,
+                    weather: document.getElementById('weather').value
+                };
+                predictCongestion(formData);
+            });
+
+            // Set current hour as default
+            document.getElementById('hour').value = new Date().getHours();
+
+            // Initialize
+            initMap();
+        });
+    </script>
+</body>
+</html>
+```
