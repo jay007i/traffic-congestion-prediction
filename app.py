@@ -2,7 +2,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS 
 import joblib
 import pandas as pd
-
+@app.route("/")
 app = Flask(__name__)
 CORS(app)
 
@@ -10,8 +10,7 @@ model = joblib.load("model/traffic_model.pkl")
 
 x_columns = pd.read_csv("data/processed/X_features.csv").columns.tolist()
 
-
-@app.route("/")
+@app.route("/predict",methods=["post"])
 def home():
     return "Traffic Congestion Prediction API is running"
 
