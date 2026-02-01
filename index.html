@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Traffic Congestion Prediction</title>
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #f0f2f5;
+      color: #333;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 3rem 1rem;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      margin-bottom: 2rem;
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    #map {
+      height: 400px;
+      border-radius: 10px;
+    }
+
+    .form-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+      gap: 1rem;
+    }
+
+    label {
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.6rem;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      margin-top: 1rem;
+      padding: 0.8rem 1.2rem;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border: none;
+      color: white;
+      font-size: 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .result {
+      margin-top: 1rem;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+
+    footer {
+      background: #1f2937;
+      color: #ccc;
+      padding: 2rem;
+      text-align: center;
+      margin-top: 3rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><i class="fas fa-traffic-light"></i> TrafficAI</h1>
+</header>
+
+<section class="hero">
+  <h1>AI Traffic Congestion Prediction</h1>
+  <p>Machine Learning powered real-time traffic analytics for smart cities & logistics</p>
+</section>
+
+<div class="container">
+
+  <!-- MAP -->
+  <div class="card">
+    <h2>Live Traffic Map</h2>
+    <div id="map"></div>
+  </div>
+
+  <!-- PREDICTION -->
+  <div class="card">
+    <h2>Predict Traffic Congestion</h2>
+
+    <div class="form-group">
+      <div>
+        <label>Temperature (°C)</label>
+        <input id="temp" type="number" value="30">
+      </div>
+
+      <div>
+        <label>Rain (1h mm)</label>
+        <input id="rain" type="number" value="0">
+      </div>
+
+      <div>
+        <label>Clouds (%)</label>
+        <input id="clouds" type="number" value="40">
+      </div>
+
+      <div>
+        <label>Hour (0-23)</label>
+        <input id="hour" type="number" value="18">
+      </div>
+
+      <div>
+        <label>Weather</label>
+        <select id="weather">
+          <option>Clear</option>
+          <option>Clouds</option>
+          <option>Rain</option>
+          <option>Snow</option>
+          <option>Mist</option>
+          <option>Fog</option>
+        </select>
+      </div>
+    </div>
+
+    <button onclick="predictTraffic()">Predict Congestion</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <!-- CLIENT CTA -->
+  <div class="card">
+    <h2>Hire This Solution</h2>
+    <p>
+      ✔ Machine Learning API<br>
+      ✔ Real-time Map Visualization<br>
+      ✔ Custom Model Training<br>
+      ✔ Deployment (Render / AWS / GCP)<br>
+      ✔ Dashboard Customization
+    </p>
+    <button>Contact for Customization</button>
+  </div>
+
+</div>
+
+<footer>
+  © 2024 TrafficAI — AI Powered Traffic Intelligence
+</footer>
+
+<script>
+  // MAP INIT (Surat default)
+  const map = L.map('map').setView([21.1702, 72.8311], 12);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
+
+  const marker = L.marker([21.1702, 72.8311]).addTo(map);
+
+  // PREDICTION
+  async function predictTraffic() {
+    const payload = {
+      temp: Number(document.getElementById("temp").value),
+      rain_1h: Number(document.getElementById("rain").value),
+      snow_1h: 0,
+      clouds_all: Number(document.getElementById("clouds").value),
+      hour: Number(document.getElementById("hour").value),
+      day_of_week: 2,
+      is_weekend: 0,
+      weather_main: document.getElementById("weather").value
+    };
+
+    const res = await fetch(
+      "https://traffic-congestion-prediction-2.onrender.com/predict",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    const data = await res.json();
+
+    document.getElementById("result").innerText =
+      "Predicted Congestion Level: " + data.congestion_level;
+
+    marker.bindPopup(
+      "Congestion Level: " + data.congestion_level
+    ).openPopup();
+  }
+</script>
+
+</body>
+</html>
