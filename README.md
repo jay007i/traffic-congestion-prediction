@@ -182,10 +182,12 @@ Map-based data visualization
 
 Real-world freelancing architecture
 
-📬 Contact
-
-For customization, collaboration, or freelance work:
-GitHub: (add your profile link here)
+## Future Improvements
+- Live traffic API integration
+- Route optimization
+- Traffic heatmap visualization
+- Mobile application support
+- Real-time congestion alerts
 
 ⭐ Final Note
 
